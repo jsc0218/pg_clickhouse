@@ -2519,6 +2519,14 @@ deparseSubqueryTargetList(deparse_expr_cxt* context) {
         first = false;
 
         deparseExpr((Expr*)node, context);
+
+        /*
+         * Name each column here. ClickHouse accepts a column alias list after
+         * a subquery in a join only from 26.3.
+         */
+        appendStringInfo(
+            buf, " AS %s%d", SUBQUERY_COL_ALIAS_PREFIX, foreach_current_index(lc) + 1
+        );
     }
 
     /* Don't generate bad syntax if no expressions */
@@ -2745,7 +2753,6 @@ deparseRangeTblRef(
     /* If make_subquery is true, deparse the relation as a subquery. */
     if (make_subquery) {
         List* retrieved_attrs;
-        int ncols;
 
         /*
          * The given relation shouldn't contain the target relation, because
@@ -2776,26 +2783,6 @@ deparseRangeTblRef(
         appendStringInfo(
             buf, " %s%d", SUBQUERY_REL_ALIAS_PREFIX, fpinfo->relation_index
         );
-
-        /*
-         * Append the column aliases if needed. Note that the subquery emits
-         * expressions specified in the relation's reltarget (see
-         * deparseSubqueryTargetList).
-         */
-        ncols = list_length(foreignrel->reltarget->exprs);
-        if (ncols > 0) {
-            int i;
-
-            appendStringInfoChar(buf, '(');
-            for (i = 1; i <= ncols; i++) {
-                if (i > 1) {
-                    appendStringInfoString(buf, ", ");
-                }
-
-                appendStringInfo(buf, "%s%d", SUBQUERY_COL_ALIAS_PREFIX, i);
-            }
-            appendStringInfoChar(buf, ')');
-        }
     } else {
         deparseFromExprForRel(
             buf, root, foreignrel, true, ignore_rel, ignore_conds, params_list, settings
