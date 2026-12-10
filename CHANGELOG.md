@@ -29,6 +29,9 @@ All notable changes to this project will be documented in this file. It uses the
     for the PR ([#470])!
 *   Added support for ClickHouse [DataLakeCatalog] databases to
     `IMPORT FOREIGN SCHEMA`, including Iceberg REST catalogs ([#408]).
+*   Push down a chain of `EXISTS` and `NOT EXISTS` subqueries, as in TPC-H
+    Q21, as one ClickHouse query. Previously a semi or anti join that fed
+    another join ran in Postgres.
 
 ### 🐞 Bug Fixes
 

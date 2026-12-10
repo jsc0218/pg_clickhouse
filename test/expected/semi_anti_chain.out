@@ -1,0 +1,17 @@
+\unset ECHO
+-- the join, the EXISTS and the NOT EXISTS are one remote query
+                                                      QUERY PLAN                                                      
+----------------------------------------------------------------------------------------------------------------------
+ Foreign Scan
+   Relations: Aggregate on ((((lines l1) INNER JOIN (orders o)) LEFT SEMI JOIN (lines l2)) LEFT ANTI JOIN (lines l3))
+(2 rows)
+
+-- supplier 10 is the only late one on orders 1 and 5
+ l_supp | numwait 
+--------+---------
+     10 |       2
+(1 row)
+
+NOTICE:  drop cascades to 2 other objects
+DETAIL:  drop cascades to foreign table sac.lines
+drop cascades to foreign table sac.orders

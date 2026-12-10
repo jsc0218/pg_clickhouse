@@ -2430,16 +2430,14 @@ foreign_join_ok(
     }
 
     /*
-     * A SEMI/ANTI joinrel used as the input for a further join would deparse
+     * A SEMI/ANTI joinrel on the inner side of a further join would deparse
      * as an inline nested join, which ClickHouse cannot parse, and the
      * subquery-wrapping escape hatch requires reltarget coverage that
-     * SEMI/ANTI inputs do not guarantee. Keep such composites local; the
-     * SEMI/ANTI join itself can still push down as the scan's top rel.
+     * SEMI/ANTI inputs do not guarantee. Keep such composites local. On the
+     * outer side it deparses as a left-deep chain, so it can push down.
      */
-    if ((IS_JOIN_REL(outerrel) &&
-         (fpinfo_o->jointype == JOIN_SEMI || fpinfo_o->jointype == JOIN_ANTI)) ||
-        (IS_JOIN_REL(innerrel) &&
-         (fpinfo_i->jointype == JOIN_SEMI || fpinfo_i->jointype == JOIN_ANTI))) {
+    if (IS_JOIN_REL(innerrel) &&
+        (fpinfo_i->jointype == JOIN_SEMI || fpinfo_i->jointype == JOIN_ANTI)) {
         return false;
     }
 
@@ -2612,11 +2610,11 @@ foreign_join_ok(
          * reltarget to cover every Var the ON clause references, which
          * does not hold for SEMI/ANTI inputs (join-only columns are not
          * propagated upstream). Until the deparser can widen the wrapped
-         * subquery's targetlist, refuse ANTI pushdown when either input
-         * is itself a join and fall back to local execution. SEMI keeps
-         * its historical behavior.
+         * subquery's targetlist, refuse ANTI pushdown when the inner input
+         * is itself a join and fall back to local execution. A join on the
+         * outer side is deparsed in line.
          */
-        if (jointype == JOIN_ANTI && (IS_JOIN_REL(outerrel) || IS_JOIN_REL(innerrel))) {
+        if (jointype == JOIN_ANTI && IS_JOIN_REL(innerrel)) {
             return false;
         }
         break;
