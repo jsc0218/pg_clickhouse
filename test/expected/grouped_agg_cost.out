@@ -1,0 +1,26 @@
+\unset ECHO
+-- grouped aggregate under a costly local function must be pushed down
+                QUERY PLAN                 
+-------------------------------------------
+ Subquery Scan on g
+   ->  Foreign Scan
+         Relations: Aggregate on (tickets)
+(3 rows)
+
+ customer_id | gac_costly 
+-------------+------------
+           0 | len=197
+           1 | len=197
+           2 | len=197
+           3 | len=197
+           4 | len=197
+(5 rows)
+
+-- plain aggregate under a costly local function
+             QUERY PLAN              
+-------------------------------------
+ Foreign Scan
+   Relations: Aggregate on (tickets)
+(2 rows)
+
+NOTICE:  drop cascades to foreign table gac.tickets
