@@ -50,6 +50,9 @@ All notable changes to this project will be documented in this file. It uses the
     uses TLS whenever `tls_server_name` is set. Both drivers now accept an
     IPv6 address in `host` and `tls_server_name` with or without brackets, as
     in `[::1]` or `::1` ([#462]).
+*   Push down a chain of `EXISTS` and `NOT EXISTS` subqueries, as in TPC-H
+    Q21, as one ClickHouse query. Previously a semi or anti join that fed
+    another join ran in Postgres.
 
 ### 🐞 Bug Fixes
 
