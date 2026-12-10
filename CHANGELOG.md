@@ -11,6 +11,12 @@ All notable changes to this project will be documented in this file. It uses the
 
 ### ⚡ Improvements
 
+*   Keep `x IN (SELECT ... GROUP BY ... HAVING ...)` pushable, as in TPC-H
+    Q18. Postgres turns it into a semi join over a subquery relation that the
+    foreign data wrapper never sees, so the large foreign table was read in
+    full. A parse-analysis hook now keeps the subquery as a `SubPlan`. It
+    needs `session_preload_libraries = 'pg_clickhouse'`, and
+    `pg_clickhouse.pushdown_subquery_in = off` disables it.
 *   Added support for pushing down `GROUPING SETS`, `ROLLUP`, `CUBE`, and
     `GROUPING()` in ClickHouse 26.6 and later. `GROUPING()` aggregates execute
     in Postgres for earlier ClickHouse versions. For array keys and other
