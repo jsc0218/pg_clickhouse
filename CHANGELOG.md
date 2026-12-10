@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file. It uses the
 
 ### ⚡ Improvements
 
+*   Cost a pushed-down `GROUP BY` with the estimated group count instead of a
+    fixed 1000 rows, so a costly local function over the grouped result no
+    longer makes the planner abandon pushdown.
 *   Keep `x IN (SELECT ... GROUP BY ... HAVING ...)` pushable, as in TPC-H
     Q18. Postgres turns it into a semi join over a subquery relation that the
     foreign data wrapper never sees, so the large foreign table was read in

@@ -23,6 +23,7 @@
 #include "optimizer/planmain.h"
 #include "optimizer/restrictinfo.h"
 #include "optimizer/tlist.h"
+#include "utils/selfuncs.h"
 #include "parser/parsetree.h"
 #include "utils/lsyscache.h"
 #include "utils/palloc.h"
@@ -3343,6 +3344,24 @@ add_foreign_grouping_paths(
 
     /* Estimate the cost of push down */
     estimate_path_cost_size(&rows, &width, &startup_cost, &total_cost, 0.1);
+
+    /*
+     * estimate_path_cost_size() returns a fixed row count. For a grouped rel
+     * that is the number of groups, and a fixed 1000 makes the pushed-down
+     * path look larger than the local aggregate the planner would otherwise
+     * build. Any costly local expression above it (e.g. a per-row LLM call)
+     * is then charged for more rows and the planner prefers to pull raw rows
+     * and aggregate locally. Estimate the group count the way postgres_fdw
+     * does.
+     */
+    if (parse->groupClause) {
+        List* groupExprs = get_sortgrouplist_exprs(parse->groupClause, parse->targetList);
+
+        rows = estimate_num_groups(root, groupExprs, input_rel->rows, NULL, NULL);
+    } else {
+        rows = 1; /* plain aggregate: a single row */
+    }
+    rows = clamp_row_est(rows);
 
     /* Now update this information in the fpinfo */
     fpinfo->rows         = rows;
