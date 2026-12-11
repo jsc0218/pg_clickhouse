@@ -55,6 +55,8 @@ All notable changes to this project will be documented in this file. It uses the
     ClickHouse. When Postgres rewrites `LEFT JOIN ... IS NULL` as an anti
     join, pg_clickhouse keeps `WHERE` filters after the join so matching
     rows do not appear unmatched ([#494]).
+*   Fixed ClickHouse syntax errors for `EXISTS` and `IN` subqueries that
+    contain a join. pg_clickhouse now sends the inner join as a subquery.
 *   Fixed a potential symbol conflict with postgres_fdw ([#489]).
 
 ### 🚀 Distribution
