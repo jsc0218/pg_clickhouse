@@ -95,6 +95,8 @@ All notable changes to this project will be documented in this file. It uses the
     an expression that Postgres computes at the scan of a foreign table, for
     example on the nullable side of an outer join. The scan read a column of
     the foreign row in place of the outer value ([#616]).
+*   Fixed an `unexpected expression in subquery output` error for a `FULL JOIN`
+    with a filtered input on Postgres 16 and later ([#527]).
 *   Fixed a potential symbol conflict with postgres_fdw ([#489]).
 *   Fixed the planner cost of a pushed-down `LIMIT`, which was negative. It
     made Postgres re-run a ClickHouse subquery such as
@@ -159,6 +161,8 @@ All notable changes to this project will be documented in this file. It uses the
     "ClickHouse/pg_clickhouse#608 Require USAGE on the foreign server in clickhouse_query() and friends"
   [#616]: https://github.com/ClickHouse/pg_clickhouse/pull/616
     "ClickHouse/pg_clickhouse#616 Parameterize foreign scans that have lateral references"
+  [#527]: https://github.com/ClickHouse/pg_clickhouse/issues/527
+    "ClickHouse/pg_clickhouse#527 `FULL JOIN` with a filtered side fails: `unexpected expression in subquery output`"
   [#489]: https://github.com/ClickHouse/pg_clickhouse/pull/489
     "ClickHouse/pg_clickhouse#489 Rename is_foreign_param to avoid symbol clash with postgres_fdw (segfault)"
   [#506]: https://github.com/ClickHouse/pg_clickhouse/pull/506
