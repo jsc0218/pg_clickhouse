@@ -1641,6 +1641,16 @@ server_version_ge(PlannerInfo* root, RelOptInfo* foreignrel, int major, int mino
 }
 
 /*
+ * True when a subquery in a join can take a column alias list, as in
+ * "(SELECT ...) s5(c1, c2)". ClickHouse accepts it from 26.3. Before that, name
+ * the columns in the subquery's select list instead.
+ */
+static bool
+subquery_takes_column_alias_list(PlannerInfo* root, RelOptInfo* foreignrel) {
+    return server_version_ge(root, foreignrel, 26, 3);
+}
+
+/*
  * Return the user mapping the executor will use to scan foreignrel, for the
  * role that owns its permission checks or else the current role, or NULL
  * when neither it nor a PUBLIC mapping exists. Anything that asks the server
@@ -2550,11 +2560,15 @@ static void
 deparseSubqueryTargetList(deparse_expr_cxt* context) {
     StringInfo buf         = context->buf;
     RelOptInfo* foreignrel = context->foreignrel;
+    bool alias_list;
     bool first;
     ListCell* lc;
 
     /* Should only be called in these cases. */
     Assert(IS_SIMPLE_REL(foreignrel) || IS_JOIN_REL(foreignrel));
+
+    /* deparseRangeTblRef() names the columns when it can. Otherwise do it here. */
+    alias_list = subquery_takes_column_alias_list(context->root, foreignrel);
 
     first = true;
     foreach (lc, foreignrel->reltarget->exprs) {
@@ -2567,6 +2581,15 @@ deparseSubqueryTargetList(deparse_expr_cxt* context) {
         first = false;
 
         deparseExpr((Expr*)node, context);
+
+        if (!alias_list) {
+            appendStringInfo(
+                buf,
+                " AS %s%d",
+                SUBQUERY_COL_ALIAS_PREFIX,
+                foreach_current_index(lc) + 1
+            );
+        }
     }
 
     /* Don't generate bad syntax if no expressions */
@@ -2828,10 +2851,11 @@ deparseRangeTblRef(
         /*
          * Append the column aliases if needed. Note that the subquery emits
          * expressions specified in the relation's reltarget (see
-         * deparseSubqueryTargetList).
+         * deparseSubqueryTargetList). Before ClickHouse 26.3 the subquery
+         * names the columns itself.
          */
         ncols = list_length(foreignrel->reltarget->exprs);
-        if (ncols > 0) {
+        if (ncols > 0 && subquery_takes_column_alias_list(root, foreignrel)) {
             int i;
 
             appendStringInfoChar(buf, '(');

@@ -95,6 +95,8 @@ All notable changes to this project will be documented in this file. It uses the
     an expression that Postgres computes at the scan of a foreign table, for
     example on the nullable side of an outer join. The scan read a column of
     the foreign row in place of the outer value ([#616]).
+*   Fixed ClickHouse syntax errors for `EXISTS` and `IN` subqueries that
+    contain a join. pg_clickhouse now sends the inner join as a subquery.
 *   Fixed a potential symbol conflict with postgres_fdw ([#489]).
 *   Fixed the planner cost of a pushed-down `LIMIT`, which was negative. It
     made Postgres re-run a ClickHouse subquery such as
