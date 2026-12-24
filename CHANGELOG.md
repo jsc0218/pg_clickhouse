@@ -96,7 +96,8 @@ All notable changes to this project will be documented in this file. It uses the
     example on the nullable side of an outer join. The scan read a column of
     the foreign row in place of the outer value ([#616]).
 *   Fixed ClickHouse syntax errors for `EXISTS` and `IN` subqueries that
-    contain a join. pg_clickhouse now sends the inner join as a subquery.
+    contain a join. pg_clickhouse now sends the inner join as a subquery
+    ([#626]).
 *   Fixed a potential symbol conflict with postgres_fdw ([#489]).
 *   Fixed the planner cost of a pushed-down `LIMIT`, which was negative. It
     made Postgres re-run a ClickHouse subquery such as
@@ -166,6 +167,8 @@ All notable changes to this project will be documented in this file. It uses the
     "ClickHouse/pg_clickhouse#608 Require USAGE on the foreign server in clickhouse_query() and friends"
   [#616]: https://github.com/ClickHouse/pg_clickhouse/pull/616
     "ClickHouse/pg_clickhouse#616 Parameterize foreign scans that have lateral references"
+  [#626]: https://github.com/ClickHouse/pg_clickhouse/pull/626
+    "ClickHouse/pg_clickhouse#626 Push down semi joins over a join as a subquery"
   [#489]: https://github.com/ClickHouse/pg_clickhouse/pull/489
     "ClickHouse/pg_clickhouse#489 Rename is_foreign_param to avoid symbol clash with postgres_fdw (segfault)"
   [#506]: https://github.com/ClickHouse/pg_clickhouse/pull/506

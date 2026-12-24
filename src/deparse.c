@@ -1641,16 +1641,6 @@ server_version_ge(PlannerInfo* root, RelOptInfo* foreignrel, int major, int mino
 }
 
 /*
- * True when a subquery in a join can take a column alias list, as in
- * "(SELECT ...) s5(c1, c2)". ClickHouse accepts it from 26.3. Before that, name
- * the columns in the subquery's select list instead.
- */
-static bool
-subquery_takes_column_alias_list(PlannerInfo* root, RelOptInfo* foreignrel) {
-    return server_version_ge(root, foreignrel, 26, 3);
-}
-
-/*
  * Return the user mapping the executor will use to scan foreignrel, for the
  * role that owns its permission checks or else the current role, or NULL
  * when neither it nor a PUBLIC mapping exists. Anything that asks the server
@@ -2560,15 +2550,19 @@ static void
 deparseSubqueryTargetList(deparse_expr_cxt* context) {
     StringInfo buf         = context->buf;
     RelOptInfo* foreignrel = context->foreignrel;
-    bool alias_list;
+    bool name_columns;
     bool first;
     ListCell* lc;
 
     /* Should only be called in these cases. */
     Assert(IS_SIMPLE_REL(foreignrel) || IS_JOIN_REL(foreignrel));
 
-    /* deparseRangeTblRef() names the columns when it can. Otherwise do it here. */
-    alias_list = subquery_takes_column_alias_list(context->root, foreignrel);
+    /*
+     * ClickHouse accepts a column alias list after a subquery from 26.3, and
+     * deparseRangeTblRef() appends one then. Before that, name the columns in
+     * the select list.
+     */
+    name_columns = !server_version_ge(context->root, foreignrel, 26, 3);
 
     first = true;
     foreach (lc, foreignrel->reltarget->exprs) {
@@ -2582,7 +2576,7 @@ deparseSubqueryTargetList(deparse_expr_cxt* context) {
 
         deparseExpr((Expr*)node, context);
 
-        if (!alias_list) {
+        if (name_columns) {
             appendStringInfo(
                 buf,
                 " AS %s%d",
@@ -2855,7 +2849,7 @@ deparseRangeTblRef(
          * names the columns itself.
          */
         ncols = list_length(foreignrel->reltarget->exprs);
-        if (ncols > 0 && subquery_takes_column_alias_list(root, foreignrel)) {
+        if (ncols > 0 && server_version_ge(root, foreignrel, 26, 3)) {
             int i;
 
             appendStringInfoChar(buf, '(');
